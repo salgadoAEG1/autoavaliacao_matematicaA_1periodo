@@ -102,8 +102,20 @@
   <p id="lbl_sub"></p>
 
   <h2 id="lbl_sec_aluno"></h2>
-  <label id="lbl_nome" for="aluno_nome"></label>
-  <input type="text" id="aluno_nome" placeholder="">
+  <div class="grid3">
+    <div>
+      <label id="lbl_nome" for="aluno_nome"></label>
+      <input type="text" id="aluno_nome" placeholder="">
+    </div>
+    <div>
+      <label id="lbl_turma" for="aluno_turma"></label>
+      <input type="text" id="aluno_turma" placeholder="">
+    </div>
+    <div>
+      <label id="lbl_numero" for="aluno_numero"></label>
+      <input type="number" id="aluno_numero" min="1" max="99" step="1" placeholder="">
+    </div>
+  </div>
 
   <h2 id="lbl_sec_notas"></h2>
   <div class="pesos-bar" id="lbl_pesos_bar"></div>
@@ -155,7 +167,7 @@
 
 <script>
 // Substitui pelo URL /exec do teu Google Apps Script
-const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwD-k4lEPx5GMGmo9da5xV8iD6TDUbyLtFY-hXmgc-LgjhNyqRttO6NabBBvORTs41G/exec";
+const APPS_SCRIPT_URL = "COLE_AQUI_O_SEU_URL_EXEC";
 
 // Pesos internos diferenciados: questões 1, 2, 4, 6, 7, 9, 12 e 14 -> peso relativo 1 (0,5% cada); restantes -> peso relativo 2 (1,0% cada)
 const PESOS_14 = [0.005, 0.005, 0.010, 0.005, 0.010, 0.005, 0.005, 0.010, 0.005, 0.010, 0.010, 0.005, 0.010, 0.005];
@@ -200,8 +212,12 @@ const UI = {
     titulo: "Autoavaliação de Matemática",
     sub: "Preenche os dados, o 1.º Teste, o 2.º Teste, a Microavaliação (0–200) e as 14 questões (1–4).",
     sec_aluno: "Identificação do aluno",
-    nome: "Nome ou N.º do aluno",
-    nome_ph: "Ex.: João Silva / n.º 14",
+    nome: "Nome do aluno",
+    nome_ph: "Ex.: João Silva",
+    turma: "Turma",
+    turma_ph: "Ex.: 10.º A",
+    numero: "N.º",
+    numero_ph: "Ex.: 14",
     sec_notas: "1. Testes e Microavaliação (escala 0–200)",
     pesos_bar: "Pesos: 1.º Teste = 35% | 2.º Teste = 35% | Microavaliação = 20% | Autoavaliação (14 questões) = 10% total",
     t1: "1.º Teste (0–200) — Peso: 35%",
@@ -229,8 +245,12 @@ const UI = {
     titulo: "Mathematics Self-Assessment",
     sub: "Enter your details, Test 1, Test 2, Micro-assessment (0–200), and the 14 questions (1–4).",
     sec_aluno: "Student identification",
-    nome: "Student Name or Number",
-    nome_ph: "E.g.: John Smith / no. 14",
+    nome: "Student Name",
+    nome_ph: "E.g.: John Smith",
+    turma: "Class",
+    turma_ph: "E.g.: 10A",
+    numero: "Number",
+    numero_ph: "E.g.: 14",
     sec_notas: "1. Tests and Micro-assessment (0–200 scale)",
     pesos_bar: "Weights: Test 1 = 35% | Test 2 = 35% | Micro-assessment = 20% | Self-assessment (14 items) = 10% total",
     t1: "Test 1 (0–200) — Weight: 35%",
@@ -284,6 +304,10 @@ function mudarIdioma(novoLang) {
   document.getElementById("lbl_sec_aluno").textContent = u.sec_aluno;
   document.getElementById("lbl_nome").textContent = u.nome;
   document.getElementById("aluno_nome").placeholder = u.nome_ph;
+  document.getElementById("lbl_turma").textContent = u.turma;
+  document.getElementById("aluno_turma").placeholder = u.turma_ph;
+  document.getElementById("lbl_numero").textContent = u.numero;
+  document.getElementById("aluno_numero").placeholder = u.numero_ph;
   document.getElementById("lbl_sec_notas").textContent = u.sec_notas;
   document.getElementById("lbl_pesos_bar").textContent = u.pesos_bar;
   document.getElementById("lbl_t1").textContent = u.t1;
@@ -324,6 +348,8 @@ function mostrarMensagem(texto, tipo) {
 function calcularEEnviar(enviar = true) {
   const u = UI[langAtual];
   const nome = document.getElementById("aluno_nome").value.trim();
+  const turma = document.getElementById("aluno_turma").value.trim();
+  const numero = document.getElementById("aluno_numero").value.trim();
   const t1 = numValido("nota_t1");
   const t2 = numValido("nota_t2");
   const micro = numValido("nota_micro");
@@ -353,7 +379,13 @@ function calcularEEnviar(enviar = true) {
   document.getElementById("v_micro").textContent = `${parcMicro.toFixed(1)} (nota: ${micro.toFixed(1)} × 20%)`;
   document.getElementById("v_auto").textContent = `${auto200.toFixed(1)} / 200 (parcela: ${parcAuto.toFixed(1)} [10% total])`;
 
-  let resumo = `${nome ? nome + " | " : ""}${u.r_final}: ${final200Unidades}/200 (${equiv20Unidades}/20) | 1.º Teste: ${t1.toFixed(1)} [35% -> ${parcT1.toFixed(1)}], 2.º Teste: ${t2.toFixed(1)} [35% -> ${parcT2.toFixed(1)}], Micro: ${micro.toFixed(1)} [20% -> ${parcMicro.toFixed(1)}], Auto: ${auto200.toFixed(1)}/200 [10% total -> ${parcAuto.toFixed(1)}]`;
+  const ident = [
+    nome || "",
+    turma ? `${u.turma}: ${turma}` : "",
+    numero ? `${u.numero}: ${numero}` : ""
+  ].filter(Boolean).join(" | ");
+
+  let resumo = `${ident ? ident + " | " : ""}${u.r_final}: ${final200Unidades}/200 (${equiv20Unidades}/20) | 1.º Teste: ${t1.toFixed(1)} [35% -> ${parcT1.toFixed(1)}], 2.º Teste: ${t2.toFixed(1)} [35% -> ${parcT2.toFixed(1)}], Micro: ${micro.toFixed(1)} [20% -> ${parcMicro.toFixed(1)}], Auto: ${auto200.toFixed(1)}/200 [10% total -> ${parcAuto.toFixed(1)}]`;
   if (ref) resumo += ` | ${ref}`;
 
   document.getElementById("txt_resumo").value = resumo;
@@ -369,6 +401,8 @@ function calcularEEnviar(enviar = true) {
   const dados = {
     idioma: langAtual,
     aluno: nome,
+    turma: turma,
+    numero: numero,
     teste1: Number(t1.toFixed(2)),
     teste2: Number(t2.toFixed(2)),
     micro: Number(micro.toFixed(2)),
