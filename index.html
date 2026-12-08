@@ -111,6 +111,12 @@
     font-weight: bold;
   }
   .btn-form:hover { background: #15803d; }
+  .btn-form-disabled {
+    background: #334155;
+    color: #94a3b8;
+    pointer-events: none;
+    cursor: not-allowed;
+  }
   .lang-row {
     margin-top: 24px;
     padding-top: 14px;
@@ -135,7 +141,7 @@
     </div>
     <div class="id-card">
       <label id="lbl_turma" for="aluno_turma"></label>
-      <input type="text" id="aluno_turma" placeholder="">
+      <input type="text" id="aluno_turma" placeholder="" oninput="atualizarLinkFormulario()">
     </div>
     <div class="id-card">
       <label id="lbl_numero" for="aluno_numero"></label>
@@ -185,7 +191,7 @@
 
     <div class="form-box" id="bloco_form_obrigatorio">
       <p id="lbl_form_aviso"></p>
-      <a id="link_form_obrigatorio" class="btn-form" href="#" target="_blank" rel="noopener noreferrer"></a>
+      <a id="link_form_obrigatorio" class="btn-form btn-form-disabled" href="#" target="_blank" rel="noopener noreferrer"></a>
     </div>
   </div>
 
@@ -200,8 +206,12 @@
 // Substitui pelo URL /exec do teu Google Apps Script
 const APPS_SCRIPT_URL = "COLE_AQUI_O_SEU_URL_EXEC";
 
-// Substitui pelo link do formulário obrigatório para os alunos preencherem no final (ex.: Google Forms / Microsoft Forms)
-const FORMULARIO_OBRIGATORIO_URL = "COLE_AQUI_O_LINK_DO_FORMULARIO";
+// Associa cada turma ao respetivo link de formulário (cada turma fica separada)
+const FORMULARIOS_POR_TURMA = {
+  "11.º 1": "https://forms.gle/Ts74HFgnBr3mUQMq7",
+  "11.º 2": "https://forms.gle/rbeP2AErUNDC9mzP7",
+  "11.º 5": "https://forms.gle/WhzAUfHVWgjyFJrD9"
+};
 
 // Pesos internos diferenciados: questões 1, 2, 4, 6, 7, 9, 12 e 14 -> peso relativo 1 (0,5% cada); restantes -> peso relativo 2 (1,0% cada)
 const PESOS_14 = [0.005, 0.005, 0.010, 0.005, 0.010, 0.005, 0.005, 0.010, 0.005, 0.010, 0.010, 0.005, 0.010, 0.005];
@@ -249,7 +259,7 @@ const UI = {
     nome: "Nome do aluno",
     nome_ph: "Ex.: João Silva",
     turma: "Turma",
-    turma_ph: "Ex.: 10.º A",
+    turma_ph: "Ex.: 11.º 1",
     numero: "Número do aluno",
     numero_ph: "Ex.: 14",
     sec_notas: "1. Testes e Microavaliação (escala 0–200)",
@@ -262,7 +272,7 @@ const UI = {
     ref: "Reflexão final (opcional)",
     ref_ph: "O que correu bem e o que precisas melhorar...",
     calcular: "Calcular e enviar resposta",
-    enviado_ok: "Resposta enviada com sucesso. Agora deves preencher obrigatoriamente o formulário final abaixo.",
+    enviado_ok: "Resposta enviada com sucesso. Agora preenche obrigatoriamente o formulário da tua turma abaixo.",
     sem_url: "Nota calculada. Falta configurar APPS_SCRIPT_URL no código para guardar automaticamente na Google Sheet.",
     erro_envio: "Nota calculada, mas ocorreu um erro ao enviar para a Google Sheet.",
     res_tit: "Resultado e parcelas ponderadas (0–200)",
@@ -273,8 +283,10 @@ const UI = {
     r_micro: "Parcela Microavaliação (peso 20%)",
     r_auto: "Autoavaliação 0–200 (10% total)",
     copiar: "Resumo para copiar / colar",
-    form_aviso: "Passo obrigatório: abre e preenche agora o formulário final.",
-    form_btn: "Abrir formulário obrigatório",
+    form_aviso_ok: "Passo obrigatório: abre o formulário correspondente à turma",
+    form_aviso_sem_turma: "Passo obrigatório: escreve a tua turma (ex.: 11.º 1) para abrir o formulário correto.",
+    form_aviso_nao_encontrada: "Turma não reconhecida. Verifica a turma introduzida para abrir o formulário correto.",
+    form_btn: "Abrir formulário da turma",
     lang: "Idioma / Language:"
   },
   EN: {
@@ -284,7 +296,7 @@ const UI = {
     nome: "Student Name",
     nome_ph: "E.g.: John Smith",
     turma: "Class",
-    turma_ph: "E.g.: 10A",
+    turma_ph: "E.g.: 11.º 1",
     numero: "Student Number",
     numero_ph: "E.g.: 14",
     sec_notas: "1. Tests and Micro-assessment (0–200 scale)",
@@ -297,7 +309,7 @@ const UI = {
     ref: "Final reflection (optional)",
     ref_ph: "What went well and what do you need to improve...",
     calcular: "Calculate and submit response",
-    enviado_ok: "Response submitted successfully. You must now complete the mandatory final form below.",
+    enviado_ok: "Response submitted successfully. Now complete the mandatory form for your class below.",
     sem_url: "Score calculated. Set APPS_SCRIPT_URL in the code to save automatically to Google Sheet.",
     erro_envio: "Score calculated, but there was an error sending data to Google Sheet.",
     res_tit: "Results and weighted contributions (0–200)",
@@ -308,8 +320,10 @@ const UI = {
     r_micro: "Micro-assessment contribution (weight 20%)",
     r_auto: "Self-assessment 0–200 (10% total)",
     copiar: "Summary to copy / paste",
-    form_aviso: "Mandatory step: open and complete the final form now.",
-    form_btn: "Open mandatory form",
+    form_aviso_ok: "Mandatory step: open the form for class",
+    form_aviso_sem_turma: "Mandatory step: enter your class to open the right form.",
+    form_aviso_nao_encontrada: "Class not recognized. Check your class entry to open the right form.",
+    form_btn: "Open class form",
     lang: "Idioma / Language:"
   }
 };
@@ -317,14 +331,51 @@ const UI = {
 let langAtual = "PT";
 let respostas = Array(14).fill(3);
 
+function normalizarTurma(valor) {
+  return (valor || "")
+    .toLowerCase()
+    .replace(/[ºª.]/g, "")
+    .replace(/\s+/g, "")
+    .trim();
+}
+
+function obterFormularioDaTurma(turmaDigitada) {
+  const alvo = normalizarTurma(turmaDigitada);
+  if (!alvo) return null;
+
+  for (const [rotuloTurma, url] of Object.entries(FORMULARIOS_POR_TURMA)) {
+    if (!url || url.includes("COLE_AQUI")) continue;
+    if (normalizarTurma(rotuloTurma) === alvo) {
+      return { rotulo: rotuloTurma, url: url };
+    }
+  }
+  return null;
+}
+
 function atualizarLinkFormulario() {
   const linkEl = document.getElementById("link_form_obrigatorio");
+  const avisoEl = document.getElementById("lbl_form_aviso");
+  const turmaInput = document.getElementById("aluno_turma").value.trim();
   const u = UI[langAtual];
+
   linkEl.textContent = u.form_btn;
-  if (FORMULARIO_OBRIGATORIO_URL && !FORMULARIO_OBRIGATORIO_URL.includes("COLE_AQUI")) {
-    linkEl.href = FORMULARIO_OBRIGATORIO_URL;
-  } else {
+
+  if (!turmaInput) {
+    avisoEl.textContent = u.form_aviso_sem_turma;
     linkEl.href = "#";
+    linkEl.classList.add("btn-form-disabled");
+    return;
+  }
+
+  const encontrado = obterFormularioDaTurma(turmaInput);
+  if (encontrado) {
+    avisoEl.textContent = `${u.form_aviso_ok} ${encontrado.rotulo}.`;
+    linkEl.href = encontrado.url;
+    linkEl.classList.remove("btn-form-disabled");
+  } else {
+    avisoEl.textContent = u.form_aviso_nao_encontrada;
+    linkEl.href = "#";
+    linkEl.classList.add("btn-form-disabled");
   }
 }
 
@@ -375,7 +426,6 @@ function mudarIdioma(novoLang) {
   document.getElementById("lbl_r_micro").textContent = u.r_micro;
   document.getElementById("lbl_r_auto").textContent = u.r_auto;
   document.getElementById("lbl_copiar").textContent = u.copiar;
-  document.getElementById("lbl_form_aviso").textContent = u.form_aviso;
   document.getElementById("lbl_lang").textContent = u.lang;
   atualizarLinkFormulario();
   desenharQuestoes();
