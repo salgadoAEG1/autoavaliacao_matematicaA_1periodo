@@ -216,8 +216,8 @@ const UI = {
     sem_url: "Nota calculada. Falta configurar APPS_SCRIPT_URL no código para guardar automaticamente na Google Sheet.",
     erro_envio: "Nota calculada, mas ocorreu um erro ao enviar para a Google Sheet.",
     res_tit: "Resultado e parcelas ponderadas (0–200)",
-    r_final: "Nota final (0–200)",
-    r_20: "Equivalência (0–20)",
+    r_final: "Nota final às unidades (0–200)",
+    r_20: "Equivalência às unidades (0–20)",
     r_t1: "Parcela 1.º Teste (peso 35%)",
     r_t2: "Parcela 2.º Teste (peso 35%)",
     r_micro: "Parcela Microavaliação (peso 20%)",
@@ -245,8 +245,8 @@ const UI = {
     sem_url: "Score calculated. Set APPS_SCRIPT_URL in the code to save automatically to Google Sheet.",
     erro_envio: "Score calculated, but there was an error sending data to Google Sheet.",
     res_tit: "Results and weighted contributions (0–200)",
-    r_final: "Final score (0–200)",
-    r_20: "Equivalent (0–20)",
+    r_final: "Final score to nearest unit (0–200)",
+    r_20: "Equivalent to nearest unit (0–20)",
     r_t1: "Test 1 contribution (weight 35%)",
     r_t2: "Test 2 contribution (weight 35%)",
     r_micro: "Micro-assessment contribution (weight 20%)",
@@ -342,17 +342,18 @@ function calcularEEnviar(enviar = true) {
   const parcT2 = t2 * 0.35;
   const parcMicro = micro * 0.20;
 
-  const final200 = parcT1 + parcT2 + parcMicro + parcAuto;
-  const equiv20 = final200 / 10.0;
+  const final200Exato = parcT1 + parcT2 + parcMicro + parcAuto;
+  const final200Unidades = Math.round(final200Exato);
+  const equiv20Unidades = Math.round(final200Exato / 10.0);
 
-  document.getElementById("v_final").textContent = `${final200.toFixed(1)} / 200`;
-  document.getElementById("v_20").textContent = `${equiv20.toFixed(1)} / 20`;
+  document.getElementById("v_final").textContent = `${final200Unidades} / 200`;
+  document.getElementById("v_20").textContent = `${equiv20Unidades} / 20`;
   document.getElementById("v_t1").textContent = `${parcT1.toFixed(1)} (nota: ${t1.toFixed(1)} × 35%)`;
   document.getElementById("v_t2").textContent = `${parcT2.toFixed(1)} (nota: ${t2.toFixed(1)} × 35%)`;
   document.getElementById("v_micro").textContent = `${parcMicro.toFixed(1)} (nota: ${micro.toFixed(1)} × 20%)`;
   document.getElementById("v_auto").textContent = `${auto200.toFixed(1)} / 200 (parcela: ${parcAuto.toFixed(1)} [10% total])`;
 
-  let resumo = `${nome ? nome + " | " : ""}${u.r_final}: ${final200.toFixed(1)}/200 (${equiv20.toFixed(1)}/20) | 1.º Teste: ${t1.toFixed(1)} [35% -> ${parcT1.toFixed(1)}], 2.º Teste: ${t2.toFixed(1)} [35% -> ${parcT2.toFixed(1)}], Micro: ${micro.toFixed(1)} [20% -> ${parcMicro.toFixed(1)}], Auto: ${auto200.toFixed(1)}/200 [10% total -> ${parcAuto.toFixed(1)}]`;
+  let resumo = `${nome ? nome + " | " : ""}${u.r_final}: ${final200Unidades}/200 (${equiv20Unidades}/20) | 1.º Teste: ${t1.toFixed(1)} [35% -> ${parcT1.toFixed(1)}], 2.º Teste: ${t2.toFixed(1)} [35% -> ${parcT2.toFixed(1)}], Micro: ${micro.toFixed(1)} [20% -> ${parcMicro.toFixed(1)}], Auto: ${auto200.toFixed(1)}/200 [10% total -> ${parcAuto.toFixed(1)}]`;
   if (ref) resumo += ` | ${ref}`;
 
   document.getElementById("txt_resumo").value = resumo;
@@ -372,8 +373,8 @@ function calcularEEnviar(enviar = true) {
     teste2: Number(t2.toFixed(2)),
     micro: Number(micro.toFixed(2)),
     auto_200: Number(auto200.toFixed(2)),
-    nota_final_200: Number(final200.toFixed(2)),
-    equiv_20: Number(equiv20.toFixed(2)),
+    nota_final_200: final200Unidades,
+    equiv_20: equiv20Unidades,
     respostas: respostas,
     reflexao: ref
   };
