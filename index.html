@@ -32,6 +32,13 @@
     margin-bottom: 14px;
   }
   .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .id-stack { display: flex; flex-direction: column; gap: 12px; }
+  .id-card {
+    background: #131720;
+    border: 1px solid #252c3a;
+    border-radius: 8px;
+    padding: 12px 14px;
+  }
   label { display: block; font-weight: bold; font-size: 13px; margin-bottom: 6px; }
   input[type="text"], input[type="number"], textarea {
     width: 100%;
@@ -102,16 +109,16 @@
   <p id="lbl_sub"></p>
 
   <h2 id="lbl_sec_aluno"></h2>
-  <div class="grid3">
-    <div>
+  <div class="id-stack">
+    <div class="id-card">
       <label id="lbl_nome" for="aluno_nome"></label>
       <input type="text" id="aluno_nome" placeholder="">
     </div>
-    <div>
+    <div class="id-card">
       <label id="lbl_turma" for="aluno_turma"></label>
       <input type="text" id="aluno_turma" placeholder="">
     </div>
-    <div>
+    <div class="id-card">
       <label id="lbl_numero" for="aluno_numero"></label>
       <input type="number" id="aluno_numero" min="1" max="99" step="1" placeholder="">
     </div>
@@ -216,7 +223,7 @@ const UI = {
     nome_ph: "Ex.: João Silva",
     turma: "Turma",
     turma_ph: "Ex.: 10.º A",
-    numero: "N.º",
+    numero: "Número do aluno",
     numero_ph: "Ex.: 14",
     sec_notas: "1. Testes e Microavaliação (escala 0–200)",
     pesos_bar: "Pesos: 1.º Teste = 35% | 2.º Teste = 35% | Microavaliação = 20% | Autoavaliação (14 questões) = 10% total",
@@ -249,7 +256,7 @@ const UI = {
     nome_ph: "E.g.: John Smith",
     turma: "Class",
     turma_ph: "E.g.: 10A",
-    numero: "Number",
+    numero: "Student Number",
     numero_ph: "E.g.: 14",
     sec_notas: "1. Tests and Micro-assessment (0–200 scale)",
     pesos_bar: "Weights: Test 1 = 35% | Test 2 = 35% | Micro-assessment = 20% | Self-assessment (14 items) = 10% total",
